@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>HustleGram v11</title>
+<style>
+  :root{
+    --bg:#090d16;--panel:#111726;--panel-2:#171f33;--panel-3:#1f2942;
+    --indigo:#5c66f0;--line:rgba(148,163,184,.16);--fg:#f1f5f9;--muted:#94a3b8;
+    --ok:#10b981;--err:#ef4444;--amber:#f59e0b;--cyan:#38bdf8;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--fg);
+    font:14px/1.45 "Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  button,input,textarea,select{font-family:inherit}
+  .shell{max-width:560px;margin:0 auto;padding:calc(12px + var(--sat)) 12px calc(36px + var(--sab));display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .head{display:flex;align-items:center;gap:10px}
+  .hg-box{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#4f46e5,#2563eb);display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;flex:0 0 auto}
+  .title{font-weight:800;font-size:16px;line-height:1.15}
+  .sub{font-size:12px;color:var(--muted)}
+  .btn{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn.primary{background:var(--indigo);border-color:transparent;color:#fff}
+  .btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--indigo);border-color:transparent;color:#fff}
+  .pin{background:rgba(92,102,240,.14);border:1px solid rgba(92,102,240,.35);border-radius:12px;padding:10px 12px;font-size:12.5px}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel-3);color:var(--cyan);border:1px solid var(--line)}
+  .badge.warn{color:#fde68a;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4)}
+  .badge.err{color:#fca5a5;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4)}
+  .feed{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto}
+  .msg{padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+  .msg-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .msg-author{color:var(--fg);font-weight:700}
+  .composer{display:flex;gap:8px;flex-wrap:wrap}
+  .composer input{flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:10px 12px;outline:none}
+  .composer input:focus{border-color:var(--indigo)}
+  .lock-screen{max-width:410px;margin:64px auto;text-align:center}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-3);border:1px solid var(--indigo);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:12.5px;display:none;z-index:400;white-space:nowrap}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+  <div class="card lock-screen" id="siteLockCard" style="display:none">
+    <div class="hg-box" style="margin:0 auto">HG</div>
+    <div class="title">HustleGram is Locked</div>
+    <div class="sub">Access is temporarily paused by an administrator.</div>
+    <a class="btn primary" href="admin.html">Open Admin Panel</a>
+  </div>
+
+  <div class="shell" id="appShell">
+    <header class="card">
+      <div class="head">
+        <div class="hg-box">HG</div>
+        <div style="flex:1;min-width:0">
+          <div class="title">HustleGram</div>
+          <div class="sub" id="userLine">Member (@member)</div>
+        </div>
+        <a class="btn sm" href="admin.html">⚙ Admin</a>
+      </div>
+      <div class="pin" id="pinBanner">Welcome to HustleGram!</div>
+      <div class="tabs" id="navTabs">
+        <button class="tab active" data-tab="chat">💬 Group Chat</button>
+        <button class="tab" data-tab="dms">✉️ DMs</button>
+        <button class="tab" data-tab="channels">📡 Channels</button>
+        <button class="tab" data-tab="status">🟢 Status</button>
+        <button class="tab" data-tab="account">👤 Account</button>
+      </div>
+    </header>
+
+    <section class="card" id="tab-chat">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Group Chat</strong>
+        <span class="badge" id="chatStateBadge">Open</span>
+      </div>
+      <div class="feed" id="chatFeed"></div>
+      <div class="composer">
+        <input id="chatInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendChat()" />
+        <button class="btn primary" id="chatSendBtn" type="button" onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <section class="card" id="tab-dms" style="display:none">
+      <strong>Direct Messages</strong>
+      <div class="composer">
+        <input id="dmPeerInput" placeholder="@handle" style="max-width:150px" />
+        <input id="dmTextInput" placeholder="Send a DM..." onkeydown="if(event.key==='Enter')sendDm()" />
+        <button class="btn primary" type="button" onclick="sendDm()">Send</button>
+      </div>
+      <div class="feed" id="dmFeed"></div>
+    </section>
+
+    <section class="card" id="tab-channels" style="display:none">
+      <strong>Channels</strong>
+      <div class="composer">
+        <input id="chNameInput" placeholder="New channel name" onkeydown="if(event.key==='Enter')createChannel()" />
+        <button class="btn primary" type="button" onclick="createChannel()">Create</button>
+      </div>
+      <div class="feed" id="chFeed"></div>
+    </section>
+
+    <section class="card" id="tab-status" style="display:none">
+      <strong>Status Updates</strong>
+      <div class="composer">
+        <input id="statusInput" placeholder="Share a status update..." onkeydown="if(event.key==='Enter')postStatus()" />
+        <button class="btn primary" type="button" onclick="postStatus()">Post</button>
+      </div>
+      <div class="feed" id="statusFeed"></div>
+    </section>
+
+    <section class="card" id="tab-account" style="display:none">
+      <strong>Local Profile</strong>
+      <div class="composer">
+        <input id="nameInput" placeholder="Display name" />
+        <input id="handleInput" placeholder="@handle" />
+        <button class="btn primary" type="button" onclick="saveProfile()">Save</button>
+      </div>
+      <div class="sub">Syncs with <code>admin.html</code> via <code>localStorage</code> and <code>BroadcastChannel</code>.</div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch { return f; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const normHandle = h => { h = (h || '').trim().toLowerCase(); if (!h) return '@member'; return h.startsWith('@') ? h : '@' + h; };
+  const nowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const BC = ('BroadcastChannel' in window) ? new BroadcastChannel('hg_control_center_v9') : null;
+  const emit = type => { if (BC) BC.postMessage({ type, at: Date.now() }); };
+  function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2000); }
+
+  const getMe = () => load('hg_session_user', { name: 'Member', handle: '@member' });
+  const isBanned = h => new Set(load('hg_banned', [])).has(h);
+  const isMuted = h => new Set(load('hg_muted', [])).has(h);
+
+  $('navTabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab');
+    if (!b) return;
+    const tab = b.dataset.tab;
+    document.querySelectorAll('#navTabs .tab').forEach(x => x.classList.toggle('active', x === b));
+    ['chat','dms','channels','status','account'].forEach(t => {
+      $('tab-' + t).style.display = (t === tab) ? 'flex' : 'none';
+    });
+  });
+
+  function render() {
+    const locked = !!load('hg_site_locked', false);
+    $('siteLockCard').style.display = locked ? 'flex' : 'none';
+    $('appShell').style.display = locked ? 'none' : 'flex';
+    if (locked) return;
+
+    const me = getMe();
+    const banned = isBanned(me.handle);
+    const muted = isMuted(me.handle);
+    const chatLocked = !!load('hg_chat_locked', false);
+
+    $('userLine').textContent = `${me.name} (${me.handle})${banned ? ' · BANNED' : muted ? ' · MUTED' : ''}`;
+    $('pinBanner').textContent = load('hg_pin_notice', 'Welcome to HustleGram!');
+    if (document.activeElement !== $('nameInput')) $('nameInput').value = me.name;
+    if (document.activeElement !== $('handleInput')) $('handleInput').value = me.handle;
+
+    const badge = $('chatStateBadge');
+    badge.className = 'badge';
+    if (banned) { badge.textContent = 'Banned'; badge.classList.add('err'); }
+    else if (muted) { badge.textContent = 'Muted'; badge.classList.add('warn'); }
+    else if (chatLocked) { badge.textContent = 'Locked'; badge.classList.add('warn'); }
+    else { badge.textContent = 'Open'; }
+
+    const canSend = !banned && !muted && !chatLocked;
+    $('chatInput').disabled = !canSend;
+    $('chatSendBtn').disabled = !canSend;
+
+    const msgs = load('hg_msgs', []);
+    $('chatFeed').innerHTML = msgs.map(m => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(m.author || 'User')} ${esc(m.handle || '')}</span><span>${esc(m.time || '')}</span></div>
+        <div>${esc(m.text || (m.sticker ? '[Sticker]' : '[Media]'))}</div>
+      </div>
+    `).join('') || '<div class="sub">No messages yet.</div>';
+
+    const dms = load('hg_dms_v9', {});
+    const peers = Object.keys(dms);
+    $('dmFeed').innerHTML = peers.map(peer => {
+      const arr = dms[peer] || [];
+      const last = arr[arr.length - 1];
+      return `
+        <div class="msg">
+          <div class="msg-top"><span class="msg-author">${esc(peer)}</span><span>${arr.length} msgs</span></div>
+          <div>${esc(last?.text || 'Empty thread')}</div>
+        </div>
+      `;
+    }).join('') || '<div class="sub">No DM threads yet.</div>';
+
+    const bannedChs = new Set(load('hg_banned_channels', []));
+    const mutedChs = new Set(load('hg_muted_channels', []));
+    const chs = load('hg_chs_v9', []);
+    $('chFeed').innerHTML = chs.filter(c => !bannedChs.has(c.id)).map(c => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(c.name)}</span><span>@${esc(c.handle)}${mutedChs.has(c.id) ? ' · Muted' : ''}</span></div>
+        <div class="sub">Owner: ${esc(c.owner || '@member')}</div>
+      </div>
+    `).join('') || '<div class="sub">No channels yet.</div>';
+
+    const stats = load('hg_statuses_v9', []);
+    $('statusFeed').innerHTML = stats.map(s => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(s.name)} ${esc(s.handle)}</span><span>${esc(s.time || '')}</span></div>
+        <div>${esc(s.caption || '')}</div>
+      </div>
+    `).join('') || '<div class="sub">No status updates yet.</div>';
+  }
+
+  function sendChat() {
+    const me = getMe();
+    if (isBanned(me.handle) || isMuted(me.handle) || load('hg_chat_locked', false)) return toast('Posting disabled');
+    const text = ($('chatInput').value || '').trim();
+    if (!text) return;
+    const msgs = load('hg_msgs', []);
+    msgs.push({ id: String(Date.now()), author: me.name, handle: me.handle, text, time: nowTime() });
+    save('hg_msgs', msgs);
+    $('chatInput').value = '';
+    emit('chat_update');
+    render();
+  }
+
+  function sendDm() {
+    const me = getMe();
+    if (isBanned(me.handle)) return toast('Account banned');
+    const peer = normHandle($('dmPeerInput').value);
+    const text = ($('dmTextInput').value || '').trim();
+    if (!text) return;
+    const dms = load('hg_dms_v9', {});
+    dms[peer] = dms[peer] || [];
+    dms[peer].push({ from: me.handle, text, time: nowTime() });
+    save('hg_dms_v9', dms);
+    $('dmTextInput').value = '';
+    emit('dm_update');
+    render();
+    toast('DM sent');
+  }
+
+  function createChannel() {
+    const me = getMe();
+    if (isBanned(me.handle)) return toast('Account banned');
+    const name = ($('chNameInput').value || '').trim();
+    if (!name) return;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'channel';
+    const chs = load('hg_chs_v9', []);
+    chs.push({ id: 'ch_' + Date.now(), name, handle: slug, owner: me.handle, subscribers: 1 });
+    save('hg_chs_v9', chs);
+    $('chNameInput').value = '';
+    emit('channels_update');
+    render();
+    toast('Channel created');
+  }
+
+  function postStatus() {
+    const me = getMe();
+    if (isBanned(me.handle)) return toast('Account banned');
+    const caption = ($('statusInput').value || '').trim();
+    if (!caption) return;
+    const stats = load('hg_statuses_v9', []);
+    stats.unshift({ id: 'st_' + Date.now(), name: me.name, handle: me.handle, type: 'text', caption, time: nowTime() });
+    save('hg_statuses_v9', stats);
+    $('statusInput').value = '';
+    emit('status_update');
+    render();
+    toast('Status posted');
+  }
+
+  function saveProfile() {
+    const name = ($('nameInput').value || '').trim() || 'Member';
+    const handle = normHandle($('handleInput').value);
+    save('hg_session_user', { name, handle });
+    const accs = load('hg_accounts', []);
+    if (!accs.some(a => a.handle === handle)) {
+      accs.push({ name, handle, email: `${handle.slice(1)}@local.hg` });
+      save('hg_accounts', accs);
+    }
+    emit('user_update');
+    render();
+    toast('Profile saved');
+  }
+
+  if (BC) BC.onmessage = render;
+  window.addEventListener('storage', render);
+  render();
+</script>
+</body>
+</html>
